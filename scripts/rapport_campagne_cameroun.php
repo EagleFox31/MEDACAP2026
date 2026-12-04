@@ -27,7 +27,9 @@ const BILAN_CC = ['aetolo-ext@cfao.com', 'mcbengono@cfao.com', 'lgonin@cfao.com'
 const RESULTS_TO = ['mcbengono@cfao.com'];
 const RESULTS_CC = ['lgonin@cfao.com', 'aybokally@cfao.com', 'aetolo-ext@cfao.com', 'jakaa-ext@cfao.com'];
 
-$opts = getopt('', ['test:', 'apply', 'url:', 'partie:']);
+$opts = getopt('', ['test:', 'apply', 'url:', 'partie:', 'si-termine']);
+// --si-termine : n'envoie que lorsque plus aucun technicien n'a de test à passer, et une seule fois
+$siTermine = isset($opts['si-termine']);
 $testTo = isset($opts['test']) ? trim((string) $opts['test']) : '';
 $apply = isset($opts['apply']);
 // --partie=bilan ou --partie=resultats : un seul des 2 mails (le cron les envoie à des heures différentes)
@@ -135,6 +137,19 @@ function runGenerator($script, $pattern)
         exit(1);
     }
     return realpath($path);
+}
+
+if ($siTermine) {
+    $finalCampaign = REPORT_CAMPAIGN . '-' . ($partie !== '' ? $partie : 'complet') . '-final';
+    if ($db->mail_campaigns->findOne(['campaign' => $finalCampaign, 'ok' => true])) {
+        echo "\n[SI-TERMINE] Déjà envoyé ($finalCampaign), rien à faire.\n";
+        exit(0);
+    }
+    if (!$rows || $totTechTests > 0) {
+        echo "\n[SI-TERMINE] " . ($rows ? "$totTechTests technicien(s) ont encore un test à passer" : 'aucun manager trouvé') . " : pas d'envoi.\n";
+        exit(0);
+    }
+    echo "\n[SI-TERMINE] Tous les techniciens ont terminé : envoi.\n";
 }
 
 if (!$apply && $testTo === '') {
@@ -249,7 +264,7 @@ foreach ($mails as $kind => $mail) {
     } else {
         $ok = sendCampaignMail(implode(', ', $mail['to']), $mail['subject'], $mail['html'], $mail['cc'], $mail['att']);
         $db->mail_campaigns->insertOne([
-            'campaign' => REPORT_CAMPAIGN . '-' . $kind, 'email' => implode(', ', $mail['to']), 'cc' => $mail['cc'], 'ok' => $ok,
+            'campaign' => $siTermine ? $finalCampaign : REPORT_CAMPAIGN . '-' . $kind, 'email' => implode(', ', $mail['to']), 'cc' => $mail['cc'], 'ok' => $ok,
             'pendingEvals' => $totEvals, 'sentAt' => new UTCDateTime(),
         ]);
         echo "\nMail $kind envoyé : " . ($ok ? 'OK' : 'ÉCHEC') . "\n";
