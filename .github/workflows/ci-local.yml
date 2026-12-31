@@ -1,6 +1,7 @@
 name: CI .15
 
 # Repli de ci-github.yml sur le runner auto-hébergé de la .15 (Docker Desktop, PowerShell 5.1).
+# Appelé par le déploiement depuis main seulement, jamais par une PR (voir scripts/ci/runners.py).
 # Appelé seulement si un job « CI GitHub » a échoué. Première étape : vérifier que ces jobs n'ont pas
 # démarré (runners GitHub bloqués, ex. facturation). S'ils ont tourné et échoué, c'est une vraie
 # erreur de code : ce job échoue aussi, sans rien refaire. Mêmes contrôles que ci-github.yml, en conteneurs.
