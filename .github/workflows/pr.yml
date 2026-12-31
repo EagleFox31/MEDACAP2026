@@ -1,7 +1,7 @@
 name: CI
 
-# Contrôles de chaque PR vers main : runners GitHub, ou runner de la .15 s'ils ne démarrent pas.
-# En repli, le job « CI GitHub » reste rouge (non démarré) : c'est « CI .15 » qui fait foi.
+# Contrôles de chaque PR vers main, uniquement sur les runners hébergés par GitHub.
+# Aucun repli sur un autre runner : une PR ne doit exécuter son code que sur une machine jetable.
 
 on:
   pull_request:
@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -21,8 +20,12 @@ jobs:
     name: CI GitHub
     uses: ./.github/workflows/ci-github.yml
 
-  ci-local:
-    name: CI .15
-    needs: ci-github
-    if: ${{ !cancelled() && needs.ci-github.result == 'failure' }}
-    uses: ./.github/workflows/ci-local.yml
+  runners:
+    name: Runners hébergés uniquement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Workflows atteignables par une PR
+        run: |
+          python3 scripts/ci/test_runners.py
+          python3 scripts/ci/runners.py

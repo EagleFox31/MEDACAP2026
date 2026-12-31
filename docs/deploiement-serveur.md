@@ -71,7 +71,8 @@ Chaque push sur `main` (hors `docs/` et `*.md`) lance `.github/workflows/deploy-
 
 1. **CI** (`ci-github.yml`, aussi sur chaque PR via `pr.yml`) : syntaxe PHP 8.4 de tous les fichiers, scripts
    shell/PowerShell, migrations, compose serveur, construction de l'image `server`. Un échec arrête tout : rien
-   n'est déployé. **Repli** : si les runners GitHub ne démarrent pas (facturation du compte), `ci-local.yml` refait
+   n'est déployé. Les PR ne tournent que sur les runners hébergés par GitHub, sans repli
+   (contrôle : `scripts/ci/runners.py`). **Repli, déploiement depuis `main` seulement** : si les runners GitHub ne démarrent pas (facturation du compte), `ci-local.yml` refait
    les mêmes contrôles (`scripts/ci/`) sur la .15, en conteneurs. Le repli n'a lieu que si les jobs GitHub
    n'ont aucune étape (`scripts/ci/repli-necessaire.ps1`) ; une vraie erreur de code n'est jamais relancée.
    En mode repli, l'exécution reste affichée « en échec » (jobs « CI GitHub » non démarrés) : le job
